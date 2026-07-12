@@ -1,0 +1,79 @@
+# Home Assistant yaml test : wemos d1 mini + 8x8 led tm1640 shield  
+# works :)  10.07.2026
+# 
+
+esphome:
+  name: 8x8led-wemos-d1
+  friendly_name: 8x8led-wemos-d1
+
+  platformio_options:
+    build_flags:
+      - -D D7=13
+      - -D D5=14
+  
+  # direct link to the GitHub repository for PlatformIO
+  libraries:
+    - "WEMOS_Matrix_LED=https://github.com/wemos/WEMOS_Matrix_LED_Shield_Arduino_Library.git"
+    
+  includes:
+    - wemos_matrix.h
+    
+  # Safe initialization on system boot
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          matrix_display->setup();
+
+# Register services directly in the ESPHome API for Home Assistant
+api:
+  services:
+    - service: draw_smiley
+      then:
+        - lambda: |-
+            matrix_display->draw_smiley();
+            
+    - service: clear_matrix
+      then:
+        - lambda: |-
+            matrix_display->clear_matrix();
+
+    - service: serduszko
+      then:
+        - lambda: |-
+            matrix_display->serduszko(); 
+          
+esp8266:
+  board: esp01_1m
+
+# Enable logging
+logger:
+
+ota:
+  - platform: esphome
+    # password: "12345678"
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  ap:
+    ssid: "Test Fallback Hotspot"
+    password: "12345678"
+
+captive_portal:
+
+number:
+  - platform: template
+    name: "matrix intensity"
+    min_value: 0
+    max_value: 7
+    step: 1
+    initial_value: 0
+    optimistic: true
+    on_value:
+      then:
+        - lambda: |-
+            // Gets value from the slider in Home Assistant and sends it to our new C++ function
+            matrix_display->set_intensity((int)x);
